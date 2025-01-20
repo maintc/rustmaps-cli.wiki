@@ -1,0 +1,1578 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>api: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/maintc/rustmaps-cli/pkg/api/generate.go (70.4%)</option>
+				
+				<option value="file1">github.com/maintc/rustmaps-cli/pkg/api/limits.go (63.0%)</option>
+				
+				<option value="file2">github.com/maintc/rustmaps-cli/pkg/api/main.go (100.0%)</option>
+				
+				<option value="file3">github.com/maintc/rustmaps-cli/pkg/api/status.go (85.4%)</option>
+				
+				<option value="file4">github.com/maintc/rustmaps-cli/pkg/rustmaps/auth.go (73.3%)</option>
+				
+				<option value="file5">github.com/maintc/rustmaps-cli/pkg/rustmaps/config.go (76.9%)</option>
+				
+				<option value="file6">github.com/maintc/rustmaps-cli/pkg/rustmaps/download.go (75.0%)</option>
+				
+				<option value="file7">github.com/maintc/rustmaps-cli/pkg/rustmaps/generate.go (82.8%)</option>
+				
+				<option value="file8">github.com/maintc/rustmaps-cli/pkg/rustmaps/getters.go (100.0%)</option>
+				
+				<option value="file9">github.com/maintc/rustmaps-cli/pkg/rustmaps/helpers.go (100.0%)</option>
+				
+				<option value="file10">github.com/maintc/rustmaps-cli/pkg/rustmaps/import.go (86.7%)</option>
+				
+				<option value="file11">github.com/maintc/rustmaps-cli/pkg/rustmaps/main.go (90.7%)</option>
+				
+				<option value="file12">github.com/maintc/rustmaps-cli/pkg/rustmaps/setters.go (100.0%)</option>
+				
+				<option value="file13">github.com/maintc/rustmaps-cli/pkg/types/main.go (94.7%)</option>
+				
+				<option value="file14">github.com/maintc/rustmaps-cli/rustmaps.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package api
+
+import (
+        "bytes"
+        "encoding/json"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+        "github.com/maintc/rustmaps-cli/pkg/types"
+
+        "go.uber.org/zap"
+)
+
+type RustMapsGenerateResponseMeta struct {
+        Status     string   `json:"status"`
+        StatusCode int      `json:"statusCode"`
+        Errors     []string `json:"errors"`
+}
+
+type RustMapsGenerateResponseData struct {
+        MapID                string    `json:"mapId"`
+        QueuePosition        int       `json:"queuePosition"`
+        State                string    `json:"state"`
+        CurrentStep          string    `json:"currentStep"`
+        LastGeneratorPingUtc time.Time `json:"lastGeneratorPingUtc"`
+}
+
+type RustMapsGenerateResponse struct {
+        Meta RustMapsGenerateResponseMeta `json:"meta"`
+        Data RustMapsGenerateResponseData `json:"data"`
+}
+
+type RustMapsGenerateProceduralRequest struct {
+        Size    int    `json:"size"`
+        Seed    string `json:"seed"`
+        Staging bool   `json:"staging"`
+}
+
+type RustMapsGenerateCustomRequest struct {
+        MapParameters RustMapsGenerateProceduralRequest `json:"mapParameters"`
+        ConfigName    string                            `json:"configName"`
+}
+
+func (c *RustMapsClient) GenerateCustom(log *zap.Logger, m *types.Map) (*RustMapsGenerateResponse, error) <span class="cov10" title="8">{
+        c.rateLimiter.Wait()
+        // Create a client with custom timeouts
+        client := &amp;http.Client{
+                Timeout: 10 * time.Second,
+        }
+
+        data := RustMapsGenerateCustomRequest{
+                MapParameters: RustMapsGenerateProceduralRequest{
+                        Size:    m.Size,
+                        Seed:    m.Seed,
+                        Staging: m.Staging,
+                },
+                ConfigName: m.SavedConfig,
+        }
+
+        jsonData, err := json.Marshal(data)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Create request
+        <span class="cov10" title="8">log.Debug("Generating custom map", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+        req, err := http.NewRequest("POST", fmt.Sprintf("%s/maps/custom/saved-config", c.ApiUrl), bytes.NewBuffer(jsonData))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Add headers
+        <span class="cov10" title="8">req.Header.Set("X-API-Key", c.apiKey)
+        req.Header.Set("Content-Type", "application/json")
+
+        // Make request
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov1" title="1">{
+                log.Error("Error making request", zap.Error(err))
+                return nil, err
+        }</span>
+        <span class="cov9" title="7">defer resp.Body.Close()
+
+        log.Debug("Response status", zap.Int("status", resp.StatusCode), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        // Read response
+        body, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error reading response", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov9" title="7">log.Debug("Response body", zap.String("body", string(body)), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        switch resp.StatusCode </span>{
+        case http.StatusUnauthorized:<span class="cov1" title="1">
+                log.Error("Unauthorized request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusUnauthorized)
+                return nil, fmt.Errorf(common.StatusUnauthorized)</span>
+        case http.StatusForbidden:<span class="cov1" title="1">
+                log.Error("Forbidden request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusForbidden)
+                return nil, fmt.Errorf(common.StatusForbidden)</span>
+        case http.StatusConflict:<span class="cov1" title="1">
+                log.Debug("Map already generating", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusGenerating)
+                return nil, nil</span>
+        }
+
+        <span class="cov7" title="4">var generateResponse RustMapsGenerateResponse
+        if err := json.Unmarshal(body, &amp;generateResponse); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov7" title="4">m.MapID = generateResponse.Data.MapID
+        switch resp.StatusCode </span>{
+        case http.StatusOK:<span class="cov1" title="1">
+                log.Debug("Map generated", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusComplete)
+                return &amp;generateResponse, nil</span>
+        case 201:<span class="cov1" title="1">
+                log.Debug("Map generating", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusGenerating)
+                return &amp;generateResponse, nil</span>
+        case http.StatusBadRequest:<span class="cov1" title="1">
+                log.Error("Bad request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+                if len(generateResponse.Meta.Errors) &gt; 0 &amp;&amp; generateResponse.Meta.Errors[0] == "Staging is not enabled" </span><span class="cov0" title="0">{
+                        m.ReportStatus(common.StatusStagingNotEnabled)
+                }</span> else<span class="cov1" title="1"> {
+                        m.ReportStatus(common.StatusBadRequest)
+                }</span>
+                <span class="cov1" title="1">return nil, fmt.Errorf(common.StatusBadRequest)</span>
+        }
+
+        <span class="cov1" title="1">return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)</span>
+}
+
+func (c *RustMapsClient) GenerateProcedural(log *zap.Logger, m *types.Map) (*RustMapsGenerateResponse, error) <span class="cov1" title="1">{
+        c.rateLimiter.Wait()
+        // Create a client with custom timeouts
+        client := &amp;http.Client{
+                Timeout: 10 * time.Second,
+        }
+
+        data := RustMapsGenerateProceduralRequest{
+                Size:    m.Size,
+                Seed:    m.Seed,
+                Staging: m.Staging,
+        }
+
+        jsonData, err := json.Marshal(data)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Create request
+        <span class="cov1" title="1">log.Debug("Generating procedural map", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+        req, err := http.NewRequest("POST", fmt.Sprintf("%s/maps", c.ApiUrl), bytes.NewBuffer(jsonData))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Add headers
+        <span class="cov1" title="1">req.Header.Set("X-API-Key", c.apiKey)
+        req.Header.Set("Content-Type", "application/json")
+
+        // Make request
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error making request", zap.Error(err))
+                return nil, err
+        }</span>
+        <span class="cov1" title="1">defer resp.Body.Close()
+
+        log.Debug("Response status", zap.Int("status", resp.StatusCode), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        // Read response
+        body, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error reading response", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov1" title="1">log.Debug("Response body", zap.String("body", string(body)), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        switch resp.StatusCode </span>{
+        case http.StatusBadRequest:<span class="cov0" title="0">
+                log.Error("Bad request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusBadRequest)
+                return nil, fmt.Errorf(common.StatusBadRequest)</span>
+        case http.StatusUnauthorized:<span class="cov0" title="0">
+                log.Error("Unauthorized request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusUnauthorized)
+                return nil, fmt.Errorf(common.StatusUnauthorized)</span>
+        case http.StatusForbidden:<span class="cov0" title="0">
+                log.Error("Forbidden request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusForbidden)
+                return nil, fmt.Errorf(common.StatusForbidden)</span>
+        case http.StatusConflict:<span class="cov0" title="0">
+                log.Debug("Map already generating", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusGenerating)
+                return nil, nil</span>
+        }
+
+        <span class="cov1" title="1">var generateResponse RustMapsGenerateResponse
+        if err := json.Unmarshal(body, &amp;generateResponse); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov1" title="1">m.MapID = generateResponse.Data.MapID
+
+        switch resp.StatusCode </span>{
+        case http.StatusOK:<span class="cov1" title="1">
+                log.Debug("Map generated", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusComplete)
+                return &amp;generateResponse, nil</span>
+        case 201:<span class="cov0" title="0">
+                log.Debug("Map generating", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                m.ReportStatus(common.StatusGenerating)
+                return &amp;generateResponse, nil</span>
+        }
+
+        <span class="cov0" title="0">return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package api
+
+import (
+        "encoding/json"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "go.uber.org/zap"
+)
+
+type RustMapsLimitsResponseMeta struct {
+        Status     string   `json:"status"`
+        StatusCode int      `json:"statusCode"`
+        Errors     []string `json:"errors"`
+}
+
+type RustMapsLimitsResponseDataConcurrent struct {
+        Current int `json:"current"`
+        Allowed int `json:"allowed"`
+}
+
+type RustMapsLimitsResponseDataMonthly struct {
+        Current int `json:"current"`
+        Allowed int `json:"allowed"`
+}
+
+type RustMapsLimitsResponseData struct {
+        Concurrent RustMapsLimitsResponseDataConcurrent `json:"concurrent"`
+        Monthly    RustMapsLimitsResponseDataMonthly    `json:"monthly"`
+}
+
+type RustMapsLimitsResponse struct {
+        Meta RustMapsLimitsResponseMeta `json:"meta"`
+        Data RustMapsLimitsResponseData `json:"data"`
+}
+
+func (c *RustMapsClient) GetLimits(log *zap.Logger) (*RustMapsLimitsResponse, error) <span class="cov8" title="1">{
+        c.rateLimiter.Wait()
+        // Create a client with custom timeouts
+        client := &amp;http.Client{
+                Timeout: 10 * time.Second,
+        }
+
+        // Create request
+        log.Debug("GET /maps/limits - Getting API limits")
+        req, err := http.NewRequest("GET", fmt.Sprintf("%s/maps/limits", c.ApiUrl), nil)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error creating request", zap.Error(err))
+                return nil, err
+        }</span>
+
+        // Add headers
+        <span class="cov8" title="1">req.Header.Set("X-API-Key", c.apiKey)
+
+        // Make request
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error making request", zap.Error(err))
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer resp.Body.Close()
+
+        log.Debug("Response status", zap.Int("status", resp.StatusCode))
+
+        // Read response
+        body, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error reading response", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">log.Debug("Response body", zap.String("body", string(body)))
+
+        switch resp.StatusCode </span>{
+        case http.StatusUnauthorized:<span class="cov0" title="0">
+                log.Error("Unauthorized request")
+                return nil, fmt.Errorf("unauthorized")</span>
+        }
+
+        <span class="cov8" title="1">limits := &amp;RustMapsLimitsResponse{}
+        if err := json.Unmarshal(body, limits); err != nil </span><span class="cov0" title="0">{
+                log.Error("Error unmarshalling response", zap.Error(err))
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return limits, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package api
+
+import (
+        "sync"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/types"
+        "go.uber.org/zap"
+)
+
+type RustMapsClientBase interface {
+        GetStatus(log *zap.Logger, m *types.Map) (*RustMapsStatusResponse, error)
+        SetApiKey(apiKey string)
+        GetLimits(log *zap.Logger) (*RustMapsLimitsResponse, error)
+        GenerateCustom(log *zap.Logger, m *types.Map) (*RustMapsGenerateResponse, error)
+        GenerateProcedural(log *zap.Logger, m *types.Map) (*RustMapsGenerateResponse, error)
+}
+
+type RustMapsClient struct {
+        RustMapsClientBase
+        ApiUrl      string
+        apiKey      string
+        rateLimiter *RateLimiter
+}
+
+func NewRustMapsClient(apiKey string) RustMapsClientBase <span class="cov1" title="1">{
+        return &amp;RustMapsClient{
+                ApiUrl:      "https://api.rustmaps.com/v4",
+                apiKey:      apiKey,
+                rateLimiter: NewRateLimiter(60),
+        }
+}</span>
+
+func (r *RustMapsClient) SetApiKey(apiKey string) <span class="cov1" title="1">{
+        r.apiKey = apiKey
+}</span>
+
+// RateLimiter manages API request timing
+type RateLimiter struct {
+        callsPerMinute int
+        interval       time.Duration
+        lastCall       time.Time
+        mu             sync.Mutex
+}
+
+// NewRateLimiter creates a new rate limiter
+func NewRateLimiter(callsPerMinute int) *RateLimiter <span class="cov1" title="1">{
+        return &amp;RateLimiter{
+                callsPerMinute: callsPerMinute,
+                interval:       time.Minute / time.Duration(callsPerMinute),
+        }
+}</span>
+
+// Wait ensures enough time has passed since the last call
+func (r *RateLimiter) Wait() <span class="cov10" title="17">{
+        r.mu.Lock()
+        defer r.mu.Unlock()
+
+        now := time.Now()
+        if !r.lastCall.IsZero() </span><span class="cov1" title="1">{
+                timePassed := now.Sub(r.lastCall)
+                if timePassed &lt; r.interval </span><span class="cov1" title="1">{
+                        time.Sleep(r.interval - timePassed)
+                }</span>
+        }
+        <span class="cov10" title="17">r.lastCall = time.Now()</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package api
+
+import (
+        "encoding/json"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+        "github.com/maintc/rustmaps-cli/pkg/types"
+
+        "go.uber.org/zap"
+)
+
+type RustMapsStatusResponseMeta struct {
+        Status     string   `json:"status"`
+        StatusCode int      `json:"statusCode"`
+        Errors     []string `json:"errors"`
+}
+
+type RustMapsStatusResponseDataCoordinates struct {
+        X int `json:"x"`
+        Y int `json:"y"`
+}
+
+type RustMapsStatusResponseDataMonuments struct {
+        Type         string                                `json:"type"`
+        Coordinates  RustMapsStatusResponseDataCoordinates `json:"coordinates"`
+        NameOverride string                                `json:"nameOverride"`
+}
+
+type RustMapsStatusResponseDataBiomePercentages struct {
+        S float64 `json:"s"`
+        D float64 `json:"d"`
+        F float64 `json:"f"`
+        T float64 `json:"t"`
+        J float64 `json:"j"`
+}
+
+type RustMapsStatusResponseData struct {
+        ID                  string                                     `json:"id"`
+        Type                string                                     `json:"type"`
+        Seed                int                                        `json:"seed"`
+        Size                int                                        `json:"size"`
+        SaveVersion         int                                        `json:"saveVersion"`
+        URL                 string                                     `json:"url"`
+        RawImageURL         string                                     `json:"rawImageUrl"`
+        ImageURL            string                                     `json:"imageUrl"`
+        ImageIconURL        string                                     `json:"imageIconUrl"`
+        ThumbnailURL        string                                     `json:"thumbnailUrl"`
+        IsStaging           bool                                       `json:"isStaging"`
+        IsCustomMap         bool                                       `json:"isCustomMap"`
+        CanDownload         bool                                       `json:"canDownload"`
+        DownloadURL         string                                     `json:"downloadUrl"`
+        TotalMonuments      int                                        `json:"totalMonuments"`
+        Monuments           []RustMapsStatusResponseDataMonuments      `json:"monuments"`
+        LandPercentageOfMap int                                        `json:"landPercentageOfMap"`
+        BiomePercentages    RustMapsStatusResponseDataBiomePercentages `json:"biomePercentages"`
+        Islands             int                                        `json:"islands"`
+        Mountains           int                                        `json:"mountains"`
+        IceLakes            int                                        `json:"iceLakes"`
+        Rivers              int                                        `json:"rivers"`
+        Lakes               int                                        `json:"lakes"`
+        Canyons             int                                        `json:"canyons"`
+        Oases               int                                        `json:"oases"`
+        BuildableRocks      int                                        `json:"buildableRocks"`
+}
+
+type RustMapsStatusResponse struct {
+        Meta RustMapsStatusResponseMeta `json:"meta"`
+        Data RustMapsStatusResponseData `json:"data"`
+}
+
+func (c *RustMapsClient) GetStatus(log *zap.Logger, m *types.Map) (*RustMapsStatusResponse, error) <span class="cov10" title="6">{
+        c.rateLimiter.Wait()
+        // Create a client with custom timeouts
+        client := &amp;http.Client{
+                Timeout: 10 * time.Second,
+        }
+
+        var endpoint = m.MapID
+        if endpoint == "" </span><span class="cov10" title="6">{
+                endpoint = fmt.Sprintf("%d/%s", m.Size, m.Seed)
+        }</span>
+
+        // Create request
+        <span class="cov10" title="6">log.Debug("Getting map status", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+        req, err := http.NewRequest("GET", fmt.Sprintf("%s/maps/%s", c.ApiUrl, endpoint), nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Add headers
+        <span class="cov10" title="6">req.Header.Set("X-API-Key", c.apiKey)
+
+        // Make request
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error making request", zap.Error(err))
+                return nil, err
+        }</span>
+        <span class="cov10" title="6">defer resp.Body.Close()
+
+        log.Debug("Response status", zap.Int("status", resp.StatusCode), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        // Read response
+        body, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error reading response", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov10" title="6">log.Debug("Response body", zap.String("body", string(body)), zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.String("config", m.SavedConfig), zap.Bool("staging", m.Staging))
+
+        status := &amp;RustMapsStatusResponse{}
+        switch resp.StatusCode </span>{
+        case http.StatusOK:<span class="cov1" title="1">
+                if err := json.Unmarshal(body, status); err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+                <span class="cov1" title="1">status.Meta.Status = common.StatusComplete
+                return status, nil</span>
+        case http.StatusUnauthorized:<span class="cov1" title="1">
+                log.Error("Unauthorized request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                status.Meta.Status = common.StatusUnauthorized
+                status.Meta.StatusCode = http.StatusUnauthorized</span>
+        case http.StatusForbidden:<span class="cov1" title="1">
+                log.Error("Forbidden request", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                status.Meta.Status = common.StatusForbidden
+                status.Meta.StatusCode = http.StatusForbidden</span>
+        case http.StatusNotFound:<span class="cov1" title="1">
+                log.Error("Map not found", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                status.Meta.Status = common.StatusNotFound
+                status.Meta.StatusCode = http.StatusNotFound</span>
+        case http.StatusConflict:<span class="cov1" title="1">
+                log.Debug("Map generating", zap.String("seed", m.Seed), zap.Int("size", m.Size), zap.Bool("staging", m.Staging))
+                status.Meta.Status = common.StatusGenerating
+                status.Meta.StatusCode = http.StatusConflict</span>
+        default:<span class="cov1" title="1">
+                return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)</span>
+        }
+
+        <span class="cov7" title="4">return status, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package rustmaps
+
+import (
+        "fmt"
+
+        "go.uber.org/zap"
+)
+
+func (g *Generator) ValidateAuthentication(log *zap.Logger) error <span class="cov10" title="12">{
+        if g.config.APIKey == "" </span><span class="cov4" title="3">{
+                log.Error("API key not set")
+                return fmt.Errorf("API key not set")
+        }</span>
+
+        <span class="cov8" title="9">if g.config.Tier == "" </span><span class="cov1" title="1">{
+                log.Error("Tier not set")
+                return fmt.Errorf("tier not set")
+        }</span>
+
+        <span class="cov8" title="8">return nil</span>
+}
+
+func (g *Generator) DetermineTier(log *zap.Logger) (string, bool) <span class="cov1" title="1">{
+        limits, err := g.rmcli.GetLimits(log)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error getting limits", zap.Error(err))
+                return "", false
+        }</span>
+
+        <span class="cov1" title="1">if tier, exists := tierLimits[limits.Data.Monthly.Allowed]; exists </span><span class="cov1" title="1">{
+                return tier, true
+        }</span>
+
+        <span class="cov0" title="0">log.Error("Invalid tier", zap.Int("allowed", limits.Data.Monthly.Allowed))
+        return "", false</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package rustmaps
+
+import (
+        "encoding/json"
+        "os"
+
+        "github.com/maintc/rustmaps-cli/pkg/api"
+)
+
+// LoadConfig loads the configuration from disk
+func (g *Generator) LoadConfig() error <span class="cov10" title="4">{
+        data, err := os.ReadFile(g.configPath)
+        if err != nil </span><span class="cov8" title="3">{
+                if os.IsNotExist(err) </span><span class="cov5" title="2">{
+                        // Create default config if it doesn't exist
+                        return g.SaveConfig()
+                }</span>
+                <span class="cov1" title="1">return err</span>
+        }
+
+        <span class="cov1" title="1">if err := json.Unmarshal(data, &amp;g.config); err != nil </span><span class="cov1" title="1">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">g.rmcli = api.NewRustMapsClient(g.config.APIKey)
+
+        return nil</span>
+}
+
+// SaveConfig saves the current configuration to disk
+func (g *Generator) SaveConfig() error <span class="cov10" title="4">{
+        data, err := json.MarshalIndent(g.config, "", "    ")
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov10" title="4">return os.WriteFile(g.configPath, data, 0644)</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package rustmaps
+
+import (
+        "encoding/json"
+        "fmt"
+        "io"
+        "math"
+        "net/http"
+        "os"
+        "path/filepath"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+        "go.uber.org/zap"
+)
+
+type DownloadLinks struct {
+        MapURL       string `json:"map_url"`
+        ImageURL     string `json:"image_url"`
+        ImageIconURL string `json:"image_icon_url"`
+        ThumbnailURL string `json:"thumbnail_url"`
+}
+
+func (g *Generator) OverrideDownloadsDir(log *zap.Logger, dir string) <span class="cov3" title="2">{
+        g.downloadsDir = dir
+        if err := os.MkdirAll(dir, 0755); err != nil </span><span class="cov1" title="1">{
+                log.Error("Error creating downloads directory", zap.Error(err))
+        }</span>
+}
+
+// DownloadFile downloads a file using net/http
+func (g *Generator) DownloadFile(log *zap.Logger, url, target string) error <span class="cov7" title="7">{
+        maxRetries := 3
+        backoff := 5 * time.Second
+
+        client := &amp;http.Client{
+                Timeout: 10 * time.Second,
+        }
+
+        var lastErr error
+        for attempt := 0; attempt &lt;= maxRetries; attempt++ </span><span class="cov10" title="13">{
+                if attempt &gt; 0 </span><span class="cov7" title="6">{
+                        sleepDuration := backoff * time.Duration(math.Pow(2, float64(attempt-1)))
+                        log.Info("Retrying download",
+                                zap.Int("attempt", attempt),
+                                zap.Duration("backoff", sleepDuration))
+                        time.Sleep(sleepDuration)
+                }</span>
+
+                <span class="cov10" title="13">req, err := http.NewRequest("GET", url, nil)
+                if err != nil </span><span class="cov0" title="0">{
+                        lastErr = err
+                        log.Error("Error creating request", zap.Error(err))
+                        continue</span>
+                }
+
+                <span class="cov10" title="13">resp, err := client.Do(req)
+                if err != nil </span><span class="cov5" title="4">{
+                        lastErr = err
+                        log.Error("Error downloading file",
+                                zap.Error(err),
+                                zap.Int("attempt", attempt))
+                        continue</span>
+                }
+
+                // Always close response body, but keep error for checking
+                <span class="cov8" title="9">defer resp.Body.Close()
+
+                if resp.StatusCode != http.StatusOK </span><span class="cov5" title="4">{
+                        lastErr = fmt.Errorf("error downloading file: %s", resp.Status)
+                        log.Error("Error downloading file",
+                                zap.String("status", resp.Status),
+                                zap.Int("attempt", attempt))
+                        continue</span>
+                }
+
+                <span class="cov6" title="5">file, err := os.Create(target)
+                if err != nil </span><span class="cov0" title="0">{
+                        lastErr = err
+                        log.Error("Error creating file", zap.Error(err))
+                        return err // Don't retry file creation errors
+                }</span>
+                <span class="cov6" title="5">defer file.Close()
+
+                _, err = io.Copy(file, resp.Body)
+                if err != nil </span><span class="cov0" title="0">{
+                        lastErr = err
+                        log.Error("Error writing file",
+                                zap.Error(err),
+                                zap.Int("attempt", attempt))
+                        continue</span>
+                }
+
+                // If we get here, the download was successful
+                <span class="cov6" title="5">log.Info("File downloaded successfully",
+                        zap.String("url", url),
+                        zap.String("target", target),
+                        zap.Int("attempts", attempt+1))
+                return nil</span>
+        }
+
+        <span class="cov3" title="2">return fmt.Errorf("failed after %d attempts, last error: %v", maxRetries, lastErr)</span>
+}
+
+func (g *Generator) Download(log *zap.Logger, version string) error <span class="cov6" title="5">{
+        if len(g.maps) == 0 </span><span class="cov1" title="1">{
+                log.Warn("No maps loaded")
+                return fmt.Errorf("no maps loaded")
+        }</span>
+
+        <span class="cov5" title="4">for _, m := range g.maps </span><span class="cov6" title="5">{
+                if m.Status != common.StatusComplete </span><span class="cov1" title="1">{
+                        continue</span>
+                }
+
+                <span class="cov5" title="4">if status, err := g.rmcli.GetStatus(log, m); err != nil </span><span class="cov1" title="1">{
+                        log.Error("Error downloading map", zap.String("seed", m.Seed), zap.Error(err))
+                        return err
+                }</span> else<span class="cov4" title="3"> {
+                        if !status.Data.CanDownload </span><span class="cov1" title="1">{
+                                log.Warn("Cannot download map", zap.String("seed", m.Seed), zap.Int("size", m.Size))
+                                fmt.Println()
+                                stagingFlag := ""
+                                if m.Staging </span><span class="cov1" title="1">{
+                                        stagingFlag = " -b"
+                                }</span>
+                                <span class="cov1" title="1">fmt.Printf("But you can open it in the browser: `rustmaps open -s '%s' -z %d -S '%s'%s`\n", m.Seed, m.Size, m.SavedConfig, stagingFlag)
+                                fmt.Println()
+                                continue</span>
+                        }
+                        <span class="cov3" title="2">downloadsDir := filepath.Join(g.downloadsDir, version)
+                        if err := os.MkdirAll(downloadsDir, 0755); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error creating downloads directory", zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov3" title="2">savedConfig := m.SavedConfig
+                        if savedConfig == "" </span><span class="cov0" title="0">{
+                                savedConfig = "procedural"
+                        }</span>
+                        <span class="cov3" title="2">prefix := fmt.Sprintf("%s_%d_%s_%t_%s", m.Seed, m.Size, savedConfig, m.Staging, m.MapID)
+                        mapTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s.map", prefix))
+                        imageTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s.png", prefix))
+                        imageWithIconsTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s_icons.png", prefix))
+                        thumbnailTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s_thumbnail.png", prefix))
+                        downloadLinksTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s_download_links.json", prefix))
+                        mapSpecsTarget := filepath.Join(downloadsDir, fmt.Sprintf("%s_specs.json", prefix))
+                        // create a json file next to the rest that contains the download urls
+                        log.Info("Downloading assets", zap.String("seed", m.Seed), zap.String("map_id", m.MapID))
+                        links := DownloadLinks{
+                                MapURL:       status.Data.DownloadURL,
+                                ImageURL:     status.Data.ImageURL,
+                                ImageIconURL: status.Data.ImageIconURL,
+                                ThumbnailURL: status.Data.ThumbnailURL,
+                        }
+                        downloadLinksData, err := json.MarshalIndent(links, "", "  ")
+                        if err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error marshalling JSON", zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov3" title="2">log.Info("Writing download links", zap.String("target", downloadLinksTarget))
+                        if err := os.WriteFile(downloadLinksTarget, downloadLinksData, 0644); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error writing JSON file", zap.Error(err))
+                                return err
+                        }</span>
+
+                        <span class="cov3" title="2">mapSpecsData, err := json.MarshalIndent(status, "", "  ")
+                        if err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error marshalling JSON", zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov3" title="2">log.Info("Writing map specs", zap.String("target", mapSpecsTarget))
+                        if err := os.WriteFile(mapSpecsTarget, mapSpecsData, 0644); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error writing JSON file", zap.Error(err))
+                                return err
+                        }</span>
+
+                        <span class="cov3" title="2">if err := g.DownloadFile(log, status.Data.DownloadURL, mapTarget); err != nil </span><span class="cov1" title="1">{
+                                log.Error("Error downloading map", zap.String("seed", m.Seed), zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov1" title="1">if err := g.DownloadFile(log, status.Data.ImageURL, imageTarget); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error downloading image", zap.String("seed", m.Seed), zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov1" title="1">if err := g.DownloadFile(log, status.Data.ImageIconURL, imageWithIconsTarget); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error downloading image with icons", zap.String("seed", m.Seed), zap.Error(err))
+                                return err
+                        }</span>
+                        <span class="cov1" title="1">if err := g.DownloadFile(log, status.Data.ThumbnailURL, thumbnailTarget); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error downloading thumbnail", zap.String("seed", m.Seed), zap.Error(err))
+                                return err
+                        }</span>
+                }
+        }
+
+        <span class="cov3" title="2">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package rustmaps
+
+import (
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+        "go.uber.org/zap"
+)
+
+func (g *Generator) Generate(log *zap.Logger) bool <span class="cov10" title="4">{
+
+        if err := g.ValidateAuthentication(log); err != nil </span><span class="cov1" title="1">{
+                log.Error("Error validating authentication", zap.Error(err))
+                return false
+        }</span>
+
+        <span class="cov8" title="3">if !(g.Pending() || g.Generating()) </span><span class="cov1" title="1">{
+                log.Info("All maps are complete")
+                return false
+        }</span>
+
+        <span class="cov5" title="2">for _, m := range g.maps </span><span class="cov10" title="4">{
+                if m.Status == common.StatusComplete &amp;&amp; m.ShouldSync() </span><span class="cov1" title="1">{
+                        if err := g.SyncStatus(log, m); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error syncing status", zap.String("seed", m.Seed))
+                        }</span>
+
+                        <span class="cov1" title="1">if m.Status == common.StatusNotFound </span><span class="cov0" title="0">{
+                                m.Status = common.StatusPending
+                        }</span>
+                }
+
+                <span class="cov10" title="4">if m.Status == common.StatusGenerating </span><span class="cov1" title="1">{
+                        if err := g.SyncStatus(log, m); err != nil </span><span class="cov0" title="0">{
+                                log.Error("Error syncing status", zap.String("seed", m.Seed))
+                                continue</span>
+                        }
+                }
+        }
+
+        <span class="cov5" title="2">if !(g.Pending() &amp;&amp; g.CanGenerate(log)) </span><span class="cov1" title="1">{
+                time.Sleep(g.backoffTime)
+                return true
+        }</span>
+
+        <span class="cov1" title="1">for _, m := range g.maps </span><span class="cov1" title="1">{
+                if m.Status == common.StatusPending </span><span class="cov1" title="1">{
+                        if m.SavedConfig == "" </span><span class="cov1" title="1">{
+                                g.rmcli.GenerateProcedural(log, m)
+                        }</span> else<span class="cov0" title="0"> {
+                                g.rmcli.GenerateCustom(log, m)
+                        }</span>
+
+                        <span class="cov1" title="1">if err := m.SaveJSON(g.importsDir); err != nil </span><span class="cov1" title="1">{
+                                log.Error("Error saving map file", zap.Error(err))
+                        }</span>
+
+                        <span class="cov1" title="1">break</span>
+                }
+        }
+
+        <span class="cov1" title="1">time.Sleep(2 * time.Second)
+        return true</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package rustmaps
+
+import "github.com/maintc/rustmaps-cli/pkg/types"
+
+func (g *Generator) GetDownloadsDir() string <span class="cov8" title="1">{
+        return g.downloadsDir
+}</span>
+
+func (g *Generator) GetImportDir() string <span class="cov8" title="1">{
+        return g.importsDir
+}</span>
+
+func (g *Generator) GetLogPath() string <span class="cov8" title="1">{
+        return g.logPath
+}</span>
+
+func (g *Generator) GetConfigPath() string <span class="cov8" title="1">{
+        return g.configPath
+}</span>
+
+func (g *Generator) GetMaps() []*types.Map <span class="cov8" title="1">{
+        return g.maps
+}</span>
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package rustmaps
+
+import (
+        "fmt"
+        "math/rand"
+        "strings"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+)
+
+func (g *Generator) IsApiKeySet() bool <span class="cov3" title="2">{
+        return g.config.APIKey != ""
+}</span>
+
+func (g *Generator) Pending() bool <span class="cov8" title="7">{
+        for _, m := range g.maps </span><span class="cov8" title="7">{
+                if m.Status == common.StatusPending </span><span class="cov7" title="5">{
+                        return true
+                }</span>
+        }
+        <span class="cov3" title="2">return false</span>
+}
+
+func (g *Generator) Generating() bool <span class="cov5" title="3">{
+        for _, m := range g.maps </span><span class="cov5" title="3">{
+                if m.Status == common.StatusGenerating </span><span class="cov1" title="1">{
+                        return true
+                }</span>
+        }
+        <span class="cov3" title="2">return false</span>
+}
+
+func (g *Generator) ContainCustomMaps() bool <span class="cov5" title="3">{
+        for _, m := range g.maps </span><span class="cov5" title="3">{
+                if m.SavedConfig != "" </span><span class="cov3" title="2">{
+                        return true
+                }</span>
+        }
+        <span class="cov1" title="1">return false</span>
+}
+
+func (g *Generator) GetRandomSeed() string <span class="cov1" title="1">{
+        // Seed the random number generator using the current time
+        rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+
+        // Define the maximum seed value
+        const maxSeed = 2147483647
+
+        // Generate a random integer between 0 and maxSeed (inclusive)
+        seed := rng.Intn(maxSeed + 1)
+
+        // Convert the integer to a string
+        return fmt.Sprintf("%d", seed)
+}</span>
+
+func parseInt(s string) int <span class="cov10" title="11">{
+        var i int
+        fmt.Sscanf(s, "%d", &amp;i)
+        return i
+}</span>
+
+func parseBool(s string) bool <span class="cov6" title="4">{
+        return strings.ToLower(s) == "true"
+}</span>
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package rustmaps
+
+import (
+        "encoding/csv"
+        "encoding/json"
+        "fmt"
+        "os"
+        "path/filepath"
+        "strings"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+        "github.com/maintc/rustmaps-cli/pkg/types"
+        "go.uber.org/zap"
+)
+
+// LoadCSV reads the currently selected map file
+func (g *Generator) LoadCSV(log *zap.Logger, mapsPath string) error <span class="cov6" title="5">{
+
+        if err := g.ValidateAuthentication(log); err != nil </span><span class="cov1" title="1">{
+                log.Error("Error validating authentication", zap.Error(err))
+                return err
+        }</span>
+
+        <span class="cov5" title="4">if err := g.ValidateCSV(log, mapsPath); err != nil </span><span class="cov1" title="1">{
+                log.Error("Error validating map file", zap.Error(err))
+                return err
+        }</span>
+
+        <span class="cov4" title="3">g.maps = nil
+        g.target = mapsPath
+
+        file, err := os.Open(g.target)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov4" title="3">defer file.Close()
+
+        reader := csv.NewReader(file)
+        // Allow variable number of fields per record
+        reader.FieldsPerRecord = -1
+
+        // Skip header
+        _, err = reader.Read()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov4" title="3">records, err := reader.ReadAll()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov4" title="3">g.maps = make([]*types.Map, 0, len(records))
+        for _, record := range records </span><span class="cov3" title="2">{
+                m := types.Map{
+                        Status: common.StatusPending, // Set default status
+                }
+
+                // Safely assign fields based on what's available
+                if len(record) &gt; 0 </span><span class="cov3" title="2">{
+                        m.Seed = record[0]
+                }</span>
+                <span class="cov3" title="2">if len(record) &gt; 1 </span><span class="cov3" title="2">{
+                        m.Size = parseInt(record[1])
+                }</span>
+                <span class="cov3" title="2">if len(record) &gt; 2 </span><span class="cov3" title="2">{
+                        m.SavedConfig = record[2]
+                }</span>
+                <span class="cov3" title="2">if len(record) &gt; 3 </span><span class="cov3" title="2">{
+                        m.Staging = parseBool(record[3])
+                }</span>
+                <span class="cov3" title="2">if len(record) &gt; 4 </span><span class="cov3" title="2">{
+                        m.MapID = record[4]
+                }</span>
+                <span class="cov3" title="2">if len(record) &gt; 5 </span><span class="cov3" title="2">{
+                        m.Status = record[5]
+                }</span>
+
+                <span class="cov3" title="2">m.SetFilename()
+                g.maps = append(g.maps, &amp;m)</span>
+        }
+
+        <span class="cov4" title="3">if len(g.maps) == 0 </span><span class="cov1" title="1">{
+                log.Warn("No maps loaded")
+                return fmt.Errorf("no maps loaded")
+        }</span>
+
+        <span class="cov3" title="2">if (g.config.Tier == "Free" || g.config.Tier == "Supporter") &amp;&amp; g.ContainCustomMaps() </span><span class="cov1" title="1">{
+                log.Warn("Cannot generate custom maps with Free or Supporter tier")
+                return fmt.Errorf("cannot generate custom maps with Free or Supporter tier")
+        }</span>
+
+        <span class="cov1" title="1">return nil</span>
+}
+
+func (g *Generator) ValidateCSV(log *zap.Logger, mapsPath string) error <span class="cov8" title="8">{
+
+        if _, err := os.Stat(mapsPath); err != nil </span><span class="cov1" title="1">{
+                log.Error("Error reading file", zap.Error(err))
+                return err
+        }</span>
+
+        // get first line in the file
+        <span class="cov7" title="7">file, err := os.Open(mapsPath)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Error opening file", zap.Error(err))
+                return err
+        }</span>
+        <span class="cov7" title="7">defer file.Close()
+
+        reader := csv.NewReader(file)
+        headers, err := reader.Read()
+        if err != nil </span><span class="cov3" title="2">{
+                log.Error("Error reading CSV headers", zap.Error(err))
+                return err
+        }</span>
+
+        <span class="cov6" title="5">requiredColumns := []string{"seed", "size"}
+        for _, req := range requiredColumns </span><span class="cov8" title="10">{
+                found := false
+                for _, col := range headers </span><span class="cov10" title="14">{
+                        if strings.TrimSpace(col) == req </span><span class="cov8" title="9">{
+                                found = true
+                                break</span>
+                        }
+                }
+                <span class="cov8" title="10">if !found </span><span class="cov1" title="1">{
+                        log.Error("Missing required column", zap.String("column", req))
+                        return fmt.Errorf("missing required column: %s", req)
+                }</span>
+        }
+
+        <span class="cov5" title="4">return nil</span>
+}
+
+// Import imports a CSV file containing map definitions
+func (g *Generator) Import(log *zap.Logger, force bool) error <span class="cov3" title="2">{
+
+        // if err := g.ValidateCSV(log, mapsPath); err != nil {
+        //         log.Error("Error validating map file", zap.Error(err))
+        //         return err
+        // }
+
+        for _, m := range g.maps </span><span class="cov4" title="3">{
+
+                if m.Filename == "" </span><span class="cov4" title="3">{
+                        m.SetFilename()
+                }</span>
+
+                <span class="cov4" title="3">path := filepath.Join(g.importsDir, m.Filename)
+
+                if !force </span><span class="cov4" title="3">{
+                        if _, err := os.Stat(path); err == nil </span><span class="cov1" title="1">{
+                                log.Debug("Map file already exists, loading existing file", zap.String("path", path))
+
+                                // Read and deserialize the existing JSON file
+                                file, err := os.Open(path)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        log.Error("Error opening existing file", zap.Error(err), zap.String("path", path))
+                                        return err
+                                }</span>
+                                <span class="cov1" title="1">defer file.Close()
+
+                                var existingMap types.Map // Replace with the actual type of your map structure
+                                if err := json.NewDecoder(file).Decode(&amp;existingMap); err != nil </span><span class="cov0" title="0">{
+                                        log.Error("Error decoding existing map file", zap.Error(err), zap.String("path", path))
+                                        return err
+                                }</span>
+
+                                // Merge the fields from existingMap into m
+                                <span class="cov1" title="1">m.MergeFrom(existingMap)
+                                continue</span>
+                        }
+                }
+
+                // export json to file
+                <span class="cov3" title="2">file, err := os.Create(path)
+                if err != nil </span><span class="cov0" title="0">{
+                        log.Error("Error creating file", zap.Error(err), zap.String("path", path))
+                        return err
+                }</span>
+                <span class="cov3" title="2">defer file.Close()
+
+                enc := json.NewEncoder(file)
+                enc.SetIndent("", "  ")
+                if err := enc.Encode(m); err != nil </span><span class="cov0" title="0">{
+                        log.Error("Error encoding map", zap.Error(err), zap.String("map", m.String()), zap.String("path", path))
+                        return err
+                }</span>
+
+                <span class="cov3" title="2">log.Debug("Exported map", zap.String("map", m.String()), zap.String("path", path))</span>
+        }
+
+        <span class="cov3" title="2">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">// Package rustmaps provides functionality for generating and managing Rust game maps
+package rustmaps
+
+import (
+        "fmt"
+        "os"
+        "path/filepath"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/api"
+        "github.com/maintc/rustmaps-cli/pkg/types"
+
+        "go.uber.org/zap"
+)
+
+var (
+        tierLimits = map[int]string{
+                250:  "Free",
+                500:  "Supporter",
+                800:  "Premium",
+                1000: "Organization 1",
+                1750: "Organization 2",
+        }
+)
+
+// Generator handles map generation and management
+type Generator struct {
+        config       types.Config
+        maps         []*types.Map
+        target       string
+        rmcli        api.RustMapsClientBase
+        configPath   string
+        importsDir   string
+        downloadsDir string
+        logPath      string
+        baseDir      string
+        backoffTime  time.Duration
+}
+
+// NewGenerator creates a new Generator instance
+func NewGenerator(baseDir *string) (*Generator, error) <span class="cov5" title="2">{
+        g := &amp;Generator{
+                config:      types.Config{Tier: "Free"},
+                backoffTime: 30 * time.Second,
+        }
+
+        if baseDir == nil </span><span class="cov1" title="1">{
+                var err error
+                baseDir = new(string)
+                *baseDir, err = os.UserHomeDir()
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+
+        <span class="cov5" title="2">g.baseDir = filepath.Join(*baseDir, ".rustmaps")
+        return g, nil</span>
+}
+
+// InitDirs initializes required directories
+func (g *Generator) InitDirs() error <span class="cov1" title="1">{
+        g.configPath = filepath.Join(g.baseDir, "config.json")
+        g.importsDir = filepath.Join(g.baseDir, "imports")
+        g.downloadsDir = filepath.Join(g.baseDir, "downloads")
+        g.logPath = filepath.Join(g.baseDir, "generator.log")
+
+        dirs := []string{g.baseDir, g.importsDir, g.downloadsDir}
+        for _, dir := range dirs </span><span class="cov8" title="3">{
+                if err := os.MkdirAll(dir, 0755); err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create directory %s: %w", dir, err)
+                }</span>
+        }
+
+        <span class="cov1" title="1">return nil</span>
+}
+
+func (g *Generator) CanGenerate(log *zap.Logger) bool <span class="cov10" title="4">{
+        limits, err := g.rmcli.GetLimits(log)
+        if err != nil </span><span class="cov1" title="1">{
+                fmt.Printf("Error getting limits: %v\n", err)
+                return false
+        }</span>
+
+        <span class="cov8" title="3">var canGenerateConcurrent = limits.Data.Concurrent.Current &lt; limits.Data.Concurrent.Allowed
+        var canGenerateMonthly = limits.Data.Monthly.Current &lt; limits.Data.Monthly.Allowed
+
+        if !canGenerateConcurrent </span><span class="cov1" title="1">{
+                fmt.Println("Cannot generate map: concurrent limit reached")
+        }</span>
+
+        <span class="cov8" title="3">if !canGenerateMonthly </span><span class="cov1" title="1">{
+                fmt.Println("Cannot generate map: monthly limit reached")
+        }</span>
+
+        <span class="cov8" title="3">return canGenerateConcurrent &amp;&amp; canGenerateMonthly</span>
+}
+
+func (g *Generator) GetStatus(log *zap.Logger, m *types.Map) (*api.RustMapsStatusResponse, error) <span class="cov5" title="2">{
+        status, err := g.rmcli.GetStatus(log, m)
+        if err != nil </span><span class="cov1" title="1">{
+                fmt.Printf("Error getting status: %v\n", err)
+                return nil, err
+        }</span>
+
+        <span class="cov1" title="1">return status, nil</span>
+}
+
+func (g *Generator) SyncStatus(log *zap.Logger, m *types.Map) error <span class="cov5" title="2">{
+        status, err := g.rmcli.GetStatus(log, m)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Error getting status: %v\n", err)
+                return err
+        }</span>
+
+        <span class="cov5" title="2">m.ReportStatus(status.Meta.Status)
+        m.SaveJSON(g.importsDir)
+        return nil</span>
+}
+
+func (g *Generator) AddMap(m *types.Map) <span class="cov1" title="1">{
+        m.SetFilename()
+        g.maps = append(g.maps, m)
+}</span>
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package rustmaps
+
+func (g *Generator) SetApiKey(apiKey string) <span class="cov10" title="2">{
+        g.config.APIKey = apiKey
+        g.rmcli.SetApiKey(apiKey)
+}</span>
+
+func (g *Generator) SetTier(tier string) <span class="cov1" title="1">{
+        g.config.Tier = tier
+}</span>
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">package types
+
+import (
+        "encoding/json"
+        "fmt"
+        "os"
+        "path/filepath"
+        "time"
+
+        "github.com/maintc/rustmaps-cli/pkg/common"
+)
+
+// Config represents the application configuration
+type Config struct {
+        APIKey string `json:"api_key"`
+        Tier   string `json:"tier"`
+}
+
+// Map represents a single map configuration
+type Map struct {
+        Seed        string `json:"seed"`
+        Size        int    `json:"size"`
+        SavedConfig string `json:"saved_config,omitempty"`
+        Staging     bool   `json:"staging"`
+        MapID       string `json:"map_id,omitempty"`
+        Status      string `json:"status"`
+        LastSync    string `json:"last_sync,omitempty"`
+        Filename    string `json:"filename,omitempty"`
+}
+
+func NewMap(seed string, size int, savedConfig string, staging bool) *Map <span class="cov1" title="1">{
+        m := &amp;Map{
+                Seed:        seed,
+                Size:        size,
+                SavedConfig: savedConfig,
+                Staging:     staging,
+        }
+        m.Status = common.StatusPending
+        return m
+}</span>
+
+func (m *Map) SetFilename() <span class="cov1" title="1">{
+        // export map to g.importsDir/m.seed_m.size_m.saved_config_staging
+        filename := fmt.Sprintf("%s_%d", m.Seed, m.Size)
+
+        if m.SavedConfig != "" </span><span class="cov1" title="1">{
+                filename = fmt.Sprintf("%s_%s", filename, m.SavedConfig)
+        }</span>
+
+        <span class="cov1" title="1">if m.Staging </span><span class="cov1" title="1">{
+                filename = fmt.Sprintf("%s_staging", filename)
+        }</span>
+
+        <span class="cov1" title="1">filename = fmt.Sprintf("%s.json", filename)
+        m.Filename = filename</span>
+}
+
+func (m *Map) ReportStatus(status string) <span class="cov1" title="1">{
+        m.Status = status
+        fmt.Println(m.String())
+        m.MarkSynced()
+}</span>
+
+func (m *Map) String() string <span class="cov10" title="3">{
+        return fmt.Sprintf("Seed: %s | Size: %d | Config: '%s' | Status: '%s'", m.Seed, m.Size, m.SavedConfig, m.Status)
+}</span>
+
+func (m *Map) ShouldSync() bool <span class="cov6" title="2">{
+        // Parse the last sync time
+        lastSyncTime, err := time.Parse(time.RFC3339, m.LastSync)
+        if err != nil </span><span class="cov1" title="1">{
+                // If parsing fails, we assume the map should sync
+                return true
+        }</span>
+
+        // Check if the current time is more than 5 minutes after the last sync time
+        <span class="cov1" title="1">return time.Now().After(lastSyncTime.Add(5 * time.Minute))</span>
+}
+
+func (m *Map) MarkSynced() <span class="cov1" title="1">{
+        // Update the LastSync field with the current time in RFC3339 format
+        m.LastSync = time.Now().Format(time.RFC3339)
+}</span>
+
+func (m *Map) MergeFrom(other Map) <span class="cov1" title="1">{
+        m.Seed = other.Seed
+        m.Size = other.Size
+        m.SavedConfig = other.SavedConfig
+        m.Staging = other.Staging
+        m.MapID = other.MapID
+        m.Status = other.Status
+        m.LastSync = other.LastSync
+}</span>
+
+func (m *Map) SaveJSON(outputDir string) error <span class="cov6" title="2">{
+        // Check if the Filename field is set
+        if m.Filename == "" </span><span class="cov1" title="1">{
+                return fmt.Errorf("map does not have its filename set")
+        }</span>
+
+        <span class="cov1" title="1">outputPath := filepath.Join(outputDir, m.Filename)
+
+        // Open the file for writing (create it if it doesn't exist)
+        file, err := os.Create(outputPath)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create file: %w", err)
+        }</span>
+        <span class="cov1" title="1">defer file.Close()
+
+        // Create a JSON encoder and write the struct to the file
+        encoder := json.NewEncoder(file)
+        encoder.SetIndent("", "  ") // Optional: Pretty-print the JSON
+        if err := encoder.Encode(m); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to encode map to JSON: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">return nil</span>
+}
+
+// CSVInfo represents a map and its entry count
+type CSVInfo struct {
+        Name  string
+        Count int
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">package main
+
+import (
+        cmd "github.com/maintc/rustmaps-cli/cmd/rustmaps"
+)
+
+func main() <span class="cov8" title="1">{
+        cmd.Execute()
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
